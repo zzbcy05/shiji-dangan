@@ -190,7 +190,15 @@ function saveReagent(body) {
 var dup = state.reagents.some(function (r) { return r.name === body.name && r.manufacturer === body.manufacturer && r.id!== state.editingReagentId;});
 if (dup) { toast("同名同厂家的试剂档案已存在", true); return;}
 var req = state.editingReagentId? api("/sj_reagents?id=eq." + state.editingReagentId, { method: "PATCH", body: body}): api("/sj_reagents", { method: "POST", body: body});
-req.then(function () { closeReagentModal(); toast("试剂档案已保存"); return loadAll();}).catch(function (err) { toast(err.message, true);});
+req.then(function (rows) {
+var row = rows && rows[0];
+if (row) {
+var idx = state.reagents.findIndex(function (r) { return r.id === row.id; });
+if (idx >= 0) state.reagents[idx] = row; else state.reagents.push(row);
+renderAll();
+}
+closeReagentModal(); toast("试剂档案已保存"); return loadAll();
+}).catch(function (err) { toast(err.message, true);});
 }
 function toggleReagent(id) {
 var r = state.reagents.filter(function (x) { return x.id === id;})[0]; if (!r) return;
@@ -212,8 +220,9 @@ function addManufacturer(name) {
 name = (name || "").trim();
 if (!name) { toast("先输入厂家名称", true); return Promise.resolve(null); }
 if (manufacturerNames().indexOf(name) >= 0) { toast("这个厂家已经在列表里了"); return Promise.resolve(name); }
-return api("/sj_manufacturers", { method: "POST", body: { name: name } }).then(function () {
-state.manufacturers.push({ name: name });
+return api("/sj_manufacturers", { method: "POST", body: { name: name } }).then(function (rows) {
+var row = (rows && rows[0]) || { name: name };
+state.manufacturers.push(row);
 toast("厂家「" + name + "」已加入常用列表");
 return name;
 }).catch(function (e) { toast(e.message, true); return null; });
@@ -226,7 +235,7 @@ var n = used[m.name] || 0;
 return "<li><strong>" + esc(m.name) + '</strong><span class="muted">' + (n ? n + " 种试剂在用" : "暂无试剂使用") + '</span><button class="btn sm ghost danger" data-man-del="' + m.id + '"' + (n ? " disabled" : "") + ">删除</button></li>";
 }).join("") : '<li class="empty">还没有厂家，在上方输入添加。</li>';
 $$("[data-man-del]").forEach(function (b) { b.addEventListener("click", function () {
-api("/sj_manufacturers?id=eq." + b.dataset.manDel, { method: "DELETE" }).then(function () { toast("厂家已删除"); return loadAll(); }).catch(function (e) { toast(e.message, true); });
+api("/sj_manufacturers?id=eq." + b.dataset.manDel, { method: "DELETE" }).then(function () { toast("厂家已删除"); return loadAll(); }).then(function () { renderManList(); renderManOptions($("#rManufacturer").value); }).catch(function (e) { toast(e.message, true); });
 }); });
 }
 $("#manManageBtn").addEventListener("click", function () { renderManList(); $("#manModal").hidden = false; $("#manNewName").focus(); });
