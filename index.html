@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>试剂档案管理 · 检验科</title>
-<link rel="stylesheet" href="styles.css?v=20261205c">
+<link rel="stylesheet" href="styles.css?v=20261205d">
 </head>
 <body>
 <div class="layout">
@@ -13,28 +13,29 @@
       <div class="brand-mark">试</div>
       <div class="brand-text">
         <div class="brand-title">试剂档案管理</div>
-        <div class="brand-sub">检验科 · Reagent Archive</div>
+        <div class="brand-sub">检验科 · 出入库台账</div>
       </div>
     </div>
-    <nav class="nav" id="nav">
+    <nav class="nav">
       <button class="nav-item active" data-view="dashboard">概览</button>
       <button class="nav-item" data-view="reagents">试剂档案</button>
-      <button class="nav-item" data-view="stockin">入库登记</button>
-      <button class="nav-item" data-view="stockout">出库登记</button>
+      <button class="nav-item" data-view="stockin">入库</button>
+      <button class="nav-item" data-view="stockout">出库</button>
       <button class="nav-item" data-view="ledger">库存台账</button>
-      <div class="nav-group">查询与打印</div>
-      <button class="nav-item" data-view="queryin">入库查询</button>
-      <button class="nav-item" data-view="queryout">出库查询</button>
     </nav>
-    <div class="sidebar-foot">数据云端同步 · 科室共用</div>
+    <div class="sidebar-foot">
+      <span class="conn" id="connBadge">连接中…</span>
+      <p>数据保存在云端，科室共用一本账。</p>
+    </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <h1 id="pageTitle">概览</h1>
+      <h1 id="viewTitle">概览</h1>
       <div class="topbar-right">
-        <span id="connStatus" class="conn">连接中…</span>
-        <span id="todayLabel" class="today"></span>
+        <span class="today" id="todayLabel"></span>
+        <button class="btn" id="quickInBtn">＋ 入库</button>
+        <button class="btn primary" id="quickOutBtn">－ 出库</button>
       </div>
     </header>
 
@@ -42,120 +43,149 @@
     <section class="view active" id="view-dashboard">
       <div class="cards" id="statCards"></div>
       <div class="panel">
-        <div class="panel-head"><h2>效期提醒</h2><span class="panel-note">临期（30 天内）与过期批次，优先处理</span></div>
-        <div id="alertList" class="alert-list"></div>
+        <div class="panel-head"><h2>效期提醒</h2><span class="panel-note">临期与已过期批次，优先出库</span></div>
+        <ul class="alert-list" id="alertList"></ul>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>最近流水</h2><span class="panel-note">最近 10 笔出入库</span></div>
-        <div class="table-wrap"><table class="table" id="recentTable"></table></div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head"><h2>最近入库</h2><button class="link-btn" data-goto="stockin">查看全部 →</button></div>
+          <ul class="recent-list" id="recentIn"></ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>最近出库</h2><button class="link-btn" data-goto="stockout">查看全部 →</button></div>
+          <ul class="recent-list" id="recentOut"></ul>
+        </div>
       </div>
     </section>
 
     <!-- 试剂档案 -->
     <section class="view" id="view-reagents">
       <div class="toolbar">
-        <input type="search" id="reagentSearch" class="input search" placeholder="搜索试剂名称 / 厂家 / 规格">
-        <label class="check"><input type="checkbox" id="showDisabled"> 显示已停用</label>
+        <input class="input search" id="reagentSearch" type="search" placeholder="搜索试剂名称或厂家">
+        <label class="check inline"><input type="checkbox" id="showInactive"> 显示已停用</label>
+        <span class="spacer"></span>
         <button class="btn primary" id="addReagentBtn">＋ 新增试剂</button>
       </div>
       <div class="panel">
-        <div class="table-wrap"><table class="table" id="reagentTable"></table></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>试剂名称</th><th>规格</th><th>厂家</th><th class="num">当前结存</th><th>状态</th><th class="num">操作</th></tr></thead>
+            <tbody id="reagentRows"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot" id="reagentFoot"></div>
       </div>
     </section>
 
-    <!-- 入库登记 -->
+    <!-- 入库 -->
     <section class="view" id="view-stockin">
       <div class="panel form-panel">
-        <div class="panel-head"><h2>入库登记</h2><span class="panel-note">试剂与厂家从档案下拉选择；没有的试剂先去「试剂档案」新增</span></div>
-        <form id="stockinForm" class="form-grid">
-          <label>日期<input type="date" name="date" required></label>
-          <label>试剂名称<select name="reagent" required></select></label>
-          <label>厂家<select name="manufacturer" required></select></label>
-          <label>批号<input type="text" name="batch" required placeholder="如 20251108A"></label>
-          <label>有效期至<input type="date" name="expiry" required></label>
-          <label>入库数量<input type="number" name="qty" min="0" step="any" required placeholder="0"></label>
-          <label class="wide">备注<input type="text" name="remark" placeholder="可选，如：冷链到货、外观完好"></label>
-          <div class="form-actions"><button type="submit" class="btn primary">保存入库</button></div>
+        <div class="panel-head"><h2>入库登记</h2></div>
+        <form id="stockInForm" class="form-grid">
+          <label>日期<input class="input" type="date" id="inDate" required></label>
+          <label>试剂名称<select class="input" id="inReagent" required></select></label>
+          <label>厂家<select class="input" id="inManufacturer" required></select></label>
+          <label>批号<input class="input" type="text" id="inBatch" placeholder="如 20251108A" required></label>
+          <label>有效期至<input class="input" type="date" id="inExpiry" required></label>
+          <label>入库数量<input class="input" type="number" id="inQty" min="0" step="any" required></label>
+          <label class="wide">备注<input class="input" type="text" id="inRemark" placeholder="可选"></label>
+          <div class="form-actions wide">
+            <button type="submit" class="btn primary">保存入库</button>
+            <button type="button" class="btn ghost" id="inResetBtn">清空</button>
+          </div>
         </form>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>最近入库</h2><span class="panel-note">录错可删除后重新登记</span></div>
-        <div class="table-wrap"><table class="table" id="stockinRecent"></table></div>
+        <div class="panel-head"><h2>入库记录</h2>
+          <div class="head-actions">
+            <button class="btn sm" id="inPrintBtn">打印</button>
+            <button class="btn sm" id="inExportBtn">导出 Excel</button>
+          </div>
+        </div>
+        <div class="toolbar wrap">
+          <label class="inline-field">从<input class="input" type="date" id="inFrom"></label>
+          <label class="inline-field">到<input class="input" type="date" id="inTo"></label>
+          <input class="input search" id="inNameFilter" type="search" placeholder="试剂名称">
+          <input class="input search" id="inBatchFilter" type="search" placeholder="批号">
+          <button class="btn sm ghost" id="inFilterReset">重置筛选</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>日期</th><th>试剂名称</th><th>厂家</th><th>批号</th><th>有效期至</th><th class="num">数量</th><th>备注</th><th class="num">操作</th></tr></thead>
+            <tbody id="inRows"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot" id="inFoot"></div>
       </div>
     </section>
 
-    <!-- 出库登记 -->
+    <!-- 出库 -->
     <section class="view" id="view-stockout">
       <div class="panel form-panel">
-        <div class="panel-head"><h2>出库登记</h2><span class="panel-note">批号从在库批次下拉选择，自动带出有效期与结存</span></div>
-        <form id="stockoutForm" class="form-grid">
-          <label>日期<input type="date" name="date" required></label>
-          <label>试剂名称<select name="reagent" required></select></label>
-          <label>厂家<select name="manufacturer" required></select></label>
-          <label>批号<select name="batch" required></select></label>
-          <label>有效期至<input type="date" name="expiry" required readonly></label>
-          <label>出库数量<input type="number" name="qty" min="0" step="any" required placeholder="0"></label>
-          <label class="wide">备注<input type="text" name="remark" placeholder="可选，如：生化组领用、开瓶上机"></label>
-          <div class="form-actions"><span id="stockoutHint" class="hint"></span><button type="submit" class="btn primary">保存出库</button></div>
+        <div class="panel-head"><h2>出库登记</h2><span class="panel-note">批号按效期从近到远排列，默认先出临期批次</span></div>
+        <form id="stockOutForm" class="form-grid">
+          <label>日期<input class="input" type="date" id="outDate" required></label>
+          <label>试剂名称<select class="input" id="outReagent" required></select></label>
+          <label>厂家<select class="input" id="outManufacturer" required></select></label>
+          <label>批号（在库批次）<select class="input" id="outBatch" required></select></label>
+          <label>有效期至<input class="input" type="date" id="outExpiry" required readonly></label>
+          <label>出库数量<input class="input" type="number" id="outQty" min="0" step="any" required></label>
+          <label class="wide">备注<input class="input" type="text" id="outRemark" placeholder="可选，如领用专业组"></label>
+          <div class="form-actions wide">
+            <button type="submit" class="btn primary">保存出库</button>
+            <button type="button" class="btn ghost" id="outResetBtn">清空</button>
+            <span class="hint" id="outBalanceHint"></span>
+          </div>
         </form>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>最近出库</h2><span class="panel-note">录错可删除后重新登记</span></div>
-        <div class="table-wrap"><table class="table" id="stockoutRecent"></table></div>
+        <div class="panel-head"><h2>出库记录</h2>
+          <div class="head-actions">
+            <button class="btn sm" id="outPrintBtn">打印</button>
+            <button class="btn sm" id="outExportBtn">导出 Excel</button>
+          </div>
+        </div>
+        <div class="toolbar wrap">
+          <label class="inline-field">从<input class="input" type="date" id="outFrom"></label>
+          <label class="inline-field">到<input class="input" type="date" id="outTo"></label>
+          <input class="input search" id="outNameFilter" type="search" placeholder="试剂名称">
+          <input class="input search" id="outBatchFilter" type="search" placeholder="批号">
+          <button class="btn sm ghost" id="outFilterReset">重置筛选</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>日期</th><th>试剂名称</th><th>厂家</th><th>批号</th><th>有效期至</th><th class="num">数量</th><th>备注</th><th class="num">操作</th></tr></thead>
+            <tbody id="outRows"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot" id="outFoot"></div>
       </div>
     </section>
 
     <!-- 库存台账 -->
     <section class="view" id="view-ledger">
-      <div class="toolbar">
-        <input type="search" id="ledgerSearch" class="input search" placeholder="搜索试剂名称 / 批号 / 厂家">
-        <select id="ledgerStatus" class="input">
+      <div class="toolbar wrap">
+        <input class="input search" id="ledgerSearch" type="search" placeholder="搜索试剂、厂家或批号">
+        <select class="input" id="ledgerStatus">
           <option value="">全部效期状态</option>
           <option value="ok">正常</option>
-          <option value="warn">临期（30天内）</option>
+          <option value="near">临期（30天内）</option>
           <option value="expired">已过期</option>
         </select>
-        <label class="check"><input type="checkbox" id="ledgerShowZero"> 显示结存为 0</label>
+        <label class="check inline"><input type="checkbox" id="ledgerHideZero" checked> 隐藏结存为 0</label>
         <span class="spacer"></span>
-        <button class="btn" id="ledgerPrintBtn">打印台账</button>
-        <button class="btn" id="ledgerExportBtn">导出 Excel</button>
+        <button class="btn sm" id="ledgerPrintBtn">打印台账</button>
+        <button class="btn sm" id="ledgerExportBtn">导出 Excel</button>
       </div>
       <div class="panel">
-        <div class="table-wrap"><table class="table" id="ledgerTable"></table></div>
-        <div class="panel-foot" id="ledgerSummary"></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>试剂名称</th><th>规格</th><th>厂家</th><th>批号</th><th>有效期至</th><th class="num">累计入库</th><th class="num">累计出库</th><th class="num">结存</th><th>效期状态</th><th class="num">操作</th></tr></thead>
+            <tbody id="ledgerRows"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot" id="ledgerFoot"></div>
       </div>
-    </section>
-
-    <!-- 入库查询 -->
-    <section class="view" id="view-queryin">
-      <div class="toolbar wrap">
-        <label class="inline">起<input type="date" id="qiFrom" class="input"></label>
-        <label class="inline">止<input type="date" id="qiTo" class="input"></label>
-        <input type="search" id="qiName" class="input search" placeholder="试剂名称">
-        <input type="search" id="qiBatch" class="input" placeholder="批号">
-        <button class="btn primary" id="qiBtn">查询</button>
-        <span class="spacer"></span>
-        <button class="btn" id="qiPrintBtn">打印</button>
-        <button class="btn" id="qiExportBtn">导出 Excel</button>
-      </div>
-      <div class="panel"><div class="table-wrap"><table class="table" id="qiTable"></table></div>
-      <div class="panel-foot" id="qiSummary"></div></div>
-    </section>
-
-    <!-- 出库查询 -->
-    <section class="view" id="view-queryout">
-      <div class="toolbar wrap">
-        <label class="inline">起<input type="date" id="qoFrom" class="input"></label>
-        <label class="inline">止<input type="date" id="qoTo" class="input"></label>
-        <input type="search" id="qoName" class="input search" placeholder="试剂名称">
-        <input type="search" id="qoBatch" class="input" placeholder="批号">
-        <button class="btn primary" id="qoBtn">查询</button>
-        <span class="spacer"></span>
-        <button class="btn" id="qoPrintBtn">打印</button>
-        <button class="btn" id="qoExportBtn">导出 Excel</button>
-      </div>
-      <div class="panel"><div class="table-wrap"><table class="table" id="qoTable"></table></div>
-      <div class="panel-foot" id="qoSummary"></div></div>
     </section>
   </main>
 </div>
@@ -163,23 +193,26 @@
 <!-- 试剂编辑弹窗 -->
 <div class="modal-backdrop" id="reagentModal" hidden>
   <div class="modal">
-    <div class="modal-head"><h3 id="reagentModalTitle">新增试剂</h3><button class="icon-btn" id="reagentModalClose">✕</button></div>
+    <div class="modal-head">
+      <h3 id="reagentModalTitle">新增试剂</h3>
+      <button class="icon-btn" id="reagentModalClose" aria-label="关闭">✕</button>
+    </div>
     <form id="reagentForm" class="form-grid single">
-      <input type="hidden" name="id">
-      <label>试剂名称<input type="text" name="name" required placeholder="如：葡萄糖测定试剂盒"></label>
-      <label>规格<input type="text" name="spec" placeholder="如：4×60mL / 100测试/盒"></label>
-      <label>厂家<input type="text" name="manufacturer" required placeholder="如：迈瑞 / 罗氏"></label>
-      <div class="form-actions"><button type="button" class="btn" id="reagentCancelBtn">取消</button><button type="submit" class="btn primary">保存</button></div>
+      <label>试剂名称<input class="input" type="text" id="rName" required placeholder="如 葡萄糖测定试剂盒"></label>
+      <label>规格<input class="input" type="text" id="rSpec" placeholder="如 4×60mL、96测试/盒"></label>
+      <label>厂家<input class="input" type="text" id="rManufacturer" required placeholder="如 迈瑞"></label>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">保存</button>
+        <button type="button" class="btn ghost" id="reagentCancelBtn">取消</button>
+      </div>
     </form>
   </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
+<div class="print-area" id="printArea"></div>
 
-<!-- 打印区 -->
-<div id="printArea" class="print-area"></div>
-
-<script src="config.js?v=20261205c"></script>
-<script src="app.js?v=20261205c"></script>
+<script src="config.js?v=20261205d"></script>
+<script src="app.js?v=20261205d"></script>
 </body>
 </html>

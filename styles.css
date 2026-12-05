@@ -135,6 +135,43 @@ input,select{font:inherit;color:var(--ink)}
   .form-actions .btn{flex:1}
   .topbar h1{font-size:18px}
 }
+/* 第二版：去重叠、提效率的新增样式 */
+.topbar-right{display:flex;align-items:center;gap:10px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.two-col{grid-template-columns:1fr}}
+.card span{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.card strong{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.card.warn strong{color:var(--amber)} .card.danger strong{color:var(--red)}
+.panel-head{justify-content:space-between}
+.panel-head h2{border-left:3px solid var(--accent);padding-left:9px}
+.head-actions{display:flex;gap:8px}
+.link-btn{background:none;border:none;color:var(--accent-dark);font-size:13px;cursor:pointer;padding:4px 2px}
+.link-btn:hover{text-decoration:underline}
+.btn.sm{height:30px;padding:0 11px;font-size:13px;border-radius:7px}
+.btn.ghost{background:transparent}
+.btn.ghost.danger:hover{border-color:var(--red);color:var(--red)}
+.badge-green{background:var(--green-soft);color:var(--green)}
+.badge-amber{background:var(--amber-soft);color:var(--amber)}
+.badge-red{background:var(--red-soft);color:var(--red)}
+.badge-grey{background:#EEF0EF;color:var(--muted)}
+.alert-list li{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;list-style:none}
+.alert-list li.empty,.recent-list li.empty{border:none;color:var(--muted)}
+.alert-main{flex:1;display:flex;flex-direction:column;gap:2px}
+.muted{color:var(--muted);font-size:13px}
+.recent-list{padding:6px 18px 14px;display:flex;flex-direction:column}
+.recent-list li{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:14px;list-style:none}
+.recent-list li:last-child{border-bottom:none}
+.recent-list .num{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.inline-field{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.inline-field .input{height:36px}
+.hint{color:var(--muted);font-size:13px}
+.empty{color:var(--muted)}
+.table thead th{position:sticky;top:0;z-index:1}
+.form-panel{margin-bottom:16px}
+.view{display:none}.view.active{display:block}
+tr.inactive{opacity:.55}
+.check.inline{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.toolbar.wrap{flex-wrap:wrap}
 /* 打印 */
 @media print{
   body{background:#fff}
