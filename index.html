@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>试剂档案管理 · 检验科</title>
-<link rel="stylesheet" href="styles.css?v=20261205e">
+<link rel="stylesheet" href="styles.css?v=20261205f">
 </head>
 <body>
 <div class="layout">
@@ -65,6 +65,7 @@
         <input class="input search" id="reagentSearch" type="search" placeholder="搜索试剂名称或厂家">
         <label class="check inline"><input type="checkbox" id="showInactive"> 显示已停用</label>
         <span class="spacer"></span>
+        <button class="btn" id="manManageBtn">厂家管理</button>
         <button class="btn primary" id="addReagentBtn">＋ 新增试剂</button>
       </div>
       <div class="panel">
@@ -201,7 +202,13 @@
     <form id="reagentForm" class="form-grid single">
       <label>试剂名称<input class="input" type="text" id="rName" required placeholder="如 葡萄糖测定试剂盒"></label>
       <label>规格<input class="input" type="text" id="rSpec" placeholder="如 4×60mL、96测试/盒"></label>
-      <label>厂家<input class="input" type="text" id="rManufacturer" required placeholder="如 迈瑞"></label>
+      <label>厂家
+        <select class="input" id="rManufacturer" required></select>
+      </label>
+      <div class="add-man-row">
+        <input class="input" type="text" id="newManName" placeholder="厂家不在列表里？在这里输入新厂家">
+        <button type="button" class="btn sm" id="addManBtn">添加并选用</button>
+      </div>
       <div class="form-actions">
         <button type="submit" class="btn primary">保存</button>
         <button type="button" class="btn ghost" id="reagentCancelBtn">取消</button>
@@ -210,11 +217,27 @@
   </div>
 </div>
 
+<!-- 厂家管理弹窗 -->
+<div class="modal-backdrop" id="manModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>常用厂家管理</h3>
+      <button class="icon-btn" id="manModalClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="add-man-row">
+      <input class="input" type="text" id="manNewName" placeholder="输入厂家名称，如 迈瑞、罗氏">
+      <button type="button" class="btn primary sm" id="manAddBtn">添加厂家</button>
+    </div>
+    <ul class="man-list" id="manList"></ul>
+    <p class="hint">厂家会出现在新增试剂的下拉里；正在被试剂使用的厂家不能删除，先停用对应试剂或改掉它的厂家。</p>
+  </div>
+</div>
+
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <div class="print-area" id="printArea"></div>
 
-<script src="config.js?v=20261205e"></script>
-<script src="app.js?v=20261205e"></script>
+<script src="config.js?v=20261205f"></script>
+<script src="app.js?v=20261205f"></script>
 </body>
 </html>

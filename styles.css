@@ -188,6 +188,14 @@ input[type="date"].input,.form-grid input[type="date"]{width:100%;min-width:0}
 .view{display:none}.view.active{display:block}
 tr.inactive{opacity:.55}
 .check.inline{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.add-man-row{display:flex;gap:8px;align-items:center}
+.add-man-row .input{flex:1;min-width:0;height:40px}
+.add-man-row .btn{flex:none}
+.man-list{list-style:none;margin:14px 0 10px;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
+.man-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px}
+.man-list li strong{flex:1}
+.man-list li.empty{border:none;color:var(--muted)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
 .toolbar.wrap{flex-wrap:wrap}
 /* 打印 */
 @media print{

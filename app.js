@@ -5,7 +5,7 @@ var BASE = (CFG.SUPABASE_URL || "").replace(/\/$/, "") + "/rest/v1";
 var KEY = CFG.SUPABASE_ANON_KEY || "";
 var NEAR_DAYS = 30;
 
-var state = { reagents: [], stockIn: [], stockOut: [], editingReagentId: null};
+var state = { reagents: [], stockIn: [], stockOut: [], manufacturers: [], editingReagentId: null};
 
 function $(s, el) { return (el || document).querySelector(s);}
 function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s));}
@@ -34,9 +34,10 @@ function loadAll() {
 return Promise.all([
 api("/sj_reagents?select=*&order=created_at.asc"),
 api("/sj_stock_in?select=*&order=date.desc,created_at.desc"),
-api("/sj_stock_out?select=*&order=date.desc,created_at.desc")
+api("/sj_stock_out?select=*&order=date.desc,created_at.desc"),
+api("/sj_manufacturers?select=*&order=created_at.asc").catch(function () { return []; })
 ]).then(function (res) {
-state.reagents = res[0] || []; state.stockIn = res[1] || []; state.stockOut = res[2] || [];
+state.reagents = res[0] || []; state.stockIn = res[1] || []; state.stockOut = res[2] || []; state.manufacturers = res[3] || [];
 $("#connBadge").textContent = "已连接"; $("#connBadge").className = "conn ok";
 renderAll();
 }).catch(function (e) {
@@ -166,7 +167,9 @@ function openReagentModal(id) {
 state.editingReagentId = id || null;
 var r = id? state.reagents.filter(function (x) { return x.id === id;})[0]: null;
 $("#reagentModalTitle").textContent = r? "编辑试剂": "新增试剂";
-$("#rName").value = r? r.name: ""; $("#rSpec").value = r? (r.spec || ""): ""; $("#rManufacturer").value = r? r.manufacturer: "";
+$("#rName").value = r? r.name: ""; $("#rSpec").value = r? (r.spec || ""): "";
+renderManOptions(r? r.manufacturer: "");
+$("#newManName").value = "";
 $("#reagentModal").hidden = false;
 $("#rName").focus();
 }
@@ -178,17 +181,63 @@ $("#reagentModal").addEventListener("click", function (e) { if (e.target === thi
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeReagentModal();});
 $("#reagentForm").addEventListener("submit", function (e) {
 e.preventDefault();
-var body = { name: $("#rName").value.trim(), spec: $("#rSpec").value.trim(), manufacturer: $("#rManufacturer").value.trim()};
-if (!body.name ||!body.manufacturer) return;
+var manVal = $("#rManufacturer").value || $("#newManName").value.trim();
+var body = { name: $("#rName").value.trim(), spec: $("#rSpec").value.trim(), manufacturer: manVal};
+if (!body.name ||!body.manufacturer) { toast("请填写试剂名称，并选择或添加厂家", true); return; }
+addManufacturer(body.manufacturer).then(function () { saveReagent(body); });
+});
+function saveReagent(body) {
 var dup = state.reagents.some(function (r) { return r.name === body.name && r.manufacturer === body.manufacturer && r.id!== state.editingReagentId;});
 if (dup) { toast("同名同厂家的试剂档案已存在", true); return;}
 var req = state.editingReagentId? api("/sj_reagents?id=eq." + state.editingReagentId, { method: "PATCH", body: body}): api("/sj_reagents", { method: "POST", body: body});
 req.then(function () { closeReagentModal(); toast("试剂档案已保存"); return loadAll();}).catch(function (err) { toast(err.message, true);});
-});
+}
 function toggleReagent(id) {
 var r = state.reagents.filter(function (x) { return x.id === id;})[0]; if (!r) return;
 api("/sj_reagents?id=eq." + id, { method: "PATCH", body: { active:!r.active}}).then(function () { toast(r.active? "已停用，历史记录保留": "已启用"); return loadAll();}).catch(function (e) { toast(e.message, true);});
 }
+// ---------- 常用厂家库 ----------
+function manufacturerNames() {
+var names = state.manufacturers.map(function (m) { return m.name; });
+state.reagents.forEach(function (r) { if (names.indexOf(r.manufacturer) < 0) names.push(r.manufacturer); });
+return names;
+}
+function renderManOptions(selected) {
+var names = manufacturerNames();
+var sel = $("#rManufacturer");
+sel.innerHTML = '<option value="">请选择厂家</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
+if (selected) setSelectValue(sel, selected);
+}
+function addManufacturer(name) {
+name = (name || "").trim();
+if (!name) { toast("先输入厂家名称", true); return Promise.resolve(null); }
+if (manufacturerNames().indexOf(name) >= 0) { toast("这个厂家已经在列表里了"); return Promise.resolve(name); }
+return api("/sj_manufacturers", { method: "POST", body: { name: name } }).then(function () {
+state.manufacturers.push({ name: name });
+toast("厂家「" + name + "」已加入常用列表");
+return name;
+}).catch(function (e) { toast(e.message, true); return null; });
+}
+function renderManList() {
+var used = {};
+state.reagents.forEach(function (r) { used[r.manufacturer] = (used[r.manufacturer] || 0) + 1; });
+$("#manList").innerHTML = state.manufacturers.length ? state.manufacturers.map(function (m) {
+var n = used[m.name] || 0;
+return "<li><strong>" + esc(m.name) + '</strong><span class="muted">' + (n ? n + " 种试剂在用" : "暂无试剂使用") + '</span><button class="btn sm ghost danger" data-man-del="' + m.id + '"' + (n ? " disabled" : "") + ">删除</button></li>";
+}).join("") : '<li class="empty">还没有厂家，在上方输入添加。</li>';
+$$("[data-man-del]").forEach(function (b) { b.addEventListener("click", function () {
+api("/sj_manufacturers?id=eq." + b.dataset.manDel, { method: "DELETE" }).then(function () { toast("厂家已删除"); return loadAll(); }).catch(function (e) { toast(e.message, true); });
+}); });
+}
+$("#manManageBtn").addEventListener("click", function () { renderManList(); $("#manModal").hidden = false; $("#manNewName").focus(); });
+$("#manModalClose").addEventListener("click", function () { $("#manModal").hidden = true; });
+$("#manModal").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+$("#manAddBtn").addEventListener("click", function () {
+addManufacturer($("#manNewName").value).then(function (name) { if (name) { $("#manNewName").value = ""; renderManList(); renderManOptions($("#rManufacturer").value); } });
+});
+$("#addManBtn").addEventListener("click", function () {
+addManufacturer($("#newManName").value).then(function (name) { if (name) { $("#newManName").value = ""; renderManOptions(name); } });
+});
 $("#reagentSearch").addEventListener("input", renderReagents);
 $("#showInactive").addEventListener("change", renderReagents);
 
