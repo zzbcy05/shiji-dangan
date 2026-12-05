@@ -158,6 +158,8 @@
   $("#addReagentBtn").addEventListener("click", function () { openReagentModal(""); });
   $("#reagentModalClose").addEventListener("click", closeReagentModal);
   $("#reagentCancelBtn").addEventListener("click", closeReagentModal);
+  $("#reagentModal").addEventListener("click", function (e) { if (e.target === this) closeReagentModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeReagentModal(); });
   $("#reagentForm").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target;
     var body = { name: f.name.value.trim(), spec: f.spec.value.trim(), manufacturer: f.manufacturer.value.trim() };
