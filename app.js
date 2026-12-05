@@ -77,7 +77,10 @@ $$(".view").forEach(function (v) { v.classList.toggle("active", v.id === "view-"
 $("#viewTitle").textContent = TITLES[name] || name;
 window.scrollTo(0, 0);
 }
-$$(".nav-item").forEach(function (b) { b.addEventListener("click", function () { switchView(b.dataset.view);});});
+$$(".nav-item").forEach(function (b) { b.addEventListener("click", function () { switchView(b.dataset.view); closeDrawer(); }); });
+  function closeDrawer() { $(".sidebar").classList.remove("open"); $("#drawerBackdrop").hidden = true; }
+  $("#menuBtn").addEventListener("click", function () { $(".sidebar").classList.add("open"); $("#drawerBackdrop").hidden = false; });
+  $("#drawerBackdrop").addEventListener("click", closeDrawer);
 $$("[data-goto]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.dataset.goto);});});
 $("#quickInBtn").addEventListener("click", function () { gotoIn(null);});
 $("#quickOutBtn").addEventListener("click", function () { gotoOut(null);});
